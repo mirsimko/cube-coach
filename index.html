@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cube Coach</title>
+<meta name="claude:search" content="An interactive 3D Rubik's cube that teaches beginners how to solve it. Swipe to turn the layers, scramble it, watch it solve itself with an explanation for every turn, or work through ten short illustrated lessons. A large cube on a flat lilac background with a panel of steps beside it.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#cdbdfb">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Cube Coach</h1>
+  <nav aria-label="Modes">
+    <button id="tab-play" type="button" aria-pressed="true">Play</button>
+    <button id="tab-learn" type="button" aria-pressed="false">Learn</button>
+  </nav>
+</header>
+<main>
+  <section class="stage" aria-label="The cube">
+    <canvas id="cube" role="img" aria-label="3D Rubik’s cube. Swipe a layer to turn it, or drag beside the cube to look around."></canvas>
+    <div class="looks">
+      <button id="below" type="button" aria-pressed="false">Peek below</button>
+      <button id="letters" type="button" aria-pressed="false">Letters</button>
+    </div>
+    <p id="nudge" role="status"></p>
+  </section>
+  <section class="panel" aria-label="Coach">
+    <div id="content"><p id="loading">Getting the cube ready…</p></div>
+    <div id="controls" hidden></div>
+  </section>
+</main>
+<script>
+// If the cube has not appeared, say so and say what to do.
+(function () {
+  function sorry(text) {
+    if (window.cubeReady) return;
+    var p = document.getElementById('loading');
+    if (p) p.textContent = text;
+  }
+  window.cubeFailed = sorry;
+  addEventListener('error', function () {
+    sorry('The cube could not load. Check the internet connection, then reload this page.');
+  }, true);
+  setTimeout(function () { sorry('This is taking a while. If nothing appears, reload this page.'); }, 12000);
+})();
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
