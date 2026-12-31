@@ -43,7 +43,6 @@ let playing = false;
 let speed = 'Medium';
 let lesson = 0;
 let page = 0;
-let toy = solved(); // the cube on pages where you can turn anything
 let run = 0; // goes up when the screen changes and running animations should give up
 let tour = 0; // goes up when automatic playing starts or stops
 let mixing = false;
@@ -81,6 +80,8 @@ function nudge(text) {
 
 function playHtml() {
   const clean = isSolved(mine.cube);
+  // The written turns only help while the cube still looks the way they leave it.
+  const fresh = mine.mix && apply(solved(), mine.mix).join() === mine.cube.join();
   const pads = ['R', 'L', 'U', 'D', 'F', 'B'].map((f) => `<div>${[f, `${f}'`].map((m) => `<button type="button" data-turn="${m}" aria-label="${moveWords(m)}">${pretty(m)}</button>`).join('')}</div>`).join('');
   return `
     <h2>${mixing ? 'Mixing it up…' : clean ? 'Solved! Now mix it up.' : 'All mixed up. What next?'}</h2>
@@ -96,8 +97,8 @@ function playHtml() {
     </div>
     <h3>Turn buttons</h3>
     <div class="pads">${pads}</div>
-    ${mine.mix ? `<details><summary>Do the same scramble on a real cube</summary>
-      <p>Start with a solved cube. Hold ${chip('y')} on top and ${chip('g')} in front, then do these turns. After that, “Teach me” fits your real cube too.</p>
+    ${fresh ? `<details><summary>Do the same scramble on a real cube</summary>
+      <p>Start with a solved cube. Hold ${chip('y')} on top and ${chip('g')} in front, then do these turns. Now press “Teach me” and follow along.</p>
       <p class="tokens">${mine.mix.map((m) => `<span class="token">${pretty(m)}</span>`).join('')}</p></details>` : ''}`;
 }
 
@@ -106,7 +107,6 @@ function showPlay() {
   mode = 'play';
   player = null;
   below = false;
-  view.freeOrbit = true;
   view.setState(mine.cube);
   render();
 }
@@ -134,12 +134,13 @@ function freeTurn(move) {
   waiting++;
   const my = run;
   queue = queue.then(async () => {
+    while (view.busy) await wait(16); // a swipe may still be finishing
     if (my === run && await view.turn(move, 200) && my === run) turned(move);
   }).finally(() => { waiting--; });
 }
 
 function turned(move) {
-  if (mode !== 'play') { toy = applyMove(toy, move); return; }
+  if (mode !== 'play') return; // just trying things out in a lesson
   const was = isSolved(mine.cube);
   mine.cube = applyMove(mine.cube, move);
   mine.history.push(move);
@@ -173,6 +174,7 @@ function startGuide(auto) {
 function startPractice() {
   halt();
   mode = 'practice';
+  below = false;
   speed = 'Medium';
   const { stage } = LESSONS[lesson];
   let cube = null;
@@ -182,7 +184,6 @@ function startPractice() {
 }
 
 function beginPlayer() {
-  view.freeOrbit = false;
   view.setState(player.state);
   render();
 }
@@ -194,10 +195,8 @@ function showPage(index) {
   speed = 'Medium';
   const p = openPage(LESSONS[lesson].pages[page]);
   player = p.steps.length ? new Player(p.setup, p.steps) : null;
-  toy = p.setup;
   if (LESSONS[lesson].stage === undefined && page === LESSONS[lesson].pages.length - 1) { done.add(lesson); save(); }
   below = Boolean(p.below);
-  view.freeOrbit = false;
   view.setState(p.setup);
   render();
 }
@@ -206,10 +205,8 @@ function showList() {
   halt();
   mode = 'list';
   player = null;
-  toy = solved();
   below = false;
-  view.freeOrbit = true;
-  view.setState(toy);
+  view.setState(solved());
   render();
 }
 
@@ -298,7 +295,7 @@ function turnsHtml() {
   }).join('');
   const next = player.expected;
   return `<div class="tokens">${tokens}${rounds > 1 ? `<span class="round">Round ${round + 1} of ${rounds}</span>` : ''}</div>
-    <p class="next">${atEnd ? 'Done! Press play to see it again.' : `<b>${pretty(next)}</b> ${moveWords(next)}`}</p>`;
+    <p class="next">${atEnd ? 'Done! Press play to see it again.' : `<b>${pretty(next)}</b> ${moveWords(next)}${next[0] === 'y' ? '. Drag beside the cube.' : ''}`}</p>`;
 }
 
 function controlsHtml() {
@@ -470,6 +467,13 @@ function onSwipe(move) {
   nudge(`Not that one. Try ${pretty(player.expected)}: ${moveWords(player.expected).toLowerCase()}.`);
   return false;
 }
+// Dragging beside the cube far enough can turn the whole cube. In a guided step
+// that only counts when it is the next turn. Otherwise it is just a look around.
+function onLook(move) {
+  if (mixing || playing) return false;
+  if (player) return player.judge(move) !== 'wrong';
+  return mode === 'play' || mode === 'list';
+}
 function onSwiped(move) {
   if (!player) { turned(move); return; }
   if (player.judge(move) === 'half') player.acceptHalf(move);
@@ -479,7 +483,7 @@ function onSwiped(move) {
 
 function start() {
   try {
-    view = new CubeView($('cube'), { onSwipe, onSwiped, onWholeTurn: turned });
+    view = new CubeView($('cube'), { onSwipe, onLook, onSwiped });
   } catch (error) {
     console.error(error);
     window.cubeFailed('This browser cannot show the 3D cube. Try the newest Safari or Chrome.');

@@ -116,7 +116,7 @@ export const LESSONS = [
         text: 'Is {w} facing you? Do the corner moves five times.',
         why: 'You never have to count. Keep repeating the four turns, and stop when the corner is home. One, three or five times always does it.' },
       { id: 'corner-stuck', title: 'A stuck corner', show: LAYER1, solver: ['corner-stuck', ['corner-right', 'corner-front', 'corner-up']],
-        text: 'Is a {w} corner in the bottom layer but in the wrong place? Put it at the front right and do the corner moves once. It pops out on top.' },
+        text: 'Is a {w} corner in the bottom layer, but in the wrong place or turned the wrong way? Put it at the front right and do the corner moves once. It pops out on top.' },
     ],
   },
   {
@@ -124,13 +124,13 @@ export const LESSONS = [
     pages: [
       { id: 'goal-middle', title: 'The goal', show: LAYER2, setup: cube, steps: [],
         text: 'Put four edges into the middle row. Look for edges on top that have no {y}.' },
-      { id: 'middle-right', title: 'Go right', show: LAYER2, setup: before(cube, ALG.edgeRight), steps: one(ALG.edgeRight, 'Away from its home, corner moves, then bring it back.'),
+      { id: 'middle-right', title: 'Go right', show: LAYER2, setup: before(cube, ALG.edgeRight), steps: one(ALG.edgeRight, 'Move the edge away, lift the corner out, and put both back together.'),
         text: 'First match the front of the edge with its middle. Is the colour on top the same as the right side? Then the edge goes right.',
         why: 'The first turn moves the edge away from its home. The next turns lift out the corner, join it to the edge, and put both back together.' },
       { id: 'middle-left', title: 'Go left', show: LAYER2, setup: before(cube, ALG.edgeLeft), steps: one(ALG.edgeLeft, 'The same thing in a mirror.'),
         text: 'Is the colour on top the same as the left side? Then the edge goes left. It is the same dance in a mirror.' },
       { id: 'middle-stuck', title: 'A stuck edge', show: LAYER2, solver: ['middle-stuck', ['middle-right', 'middle-left']],
-        text: 'Are all the top edges {y}, but the middle row isn’t done? Hold a wrong edge at the front right and do “go right” once. It pops out on top.' },
+        text: 'Are all the top edges {y}, but the middle row isn’t done? Then an edge is in the wrong place or turned the wrong way. Hold it at the front right and do “go right” once. It pops out on top.' },
     ],
   },
   {
@@ -155,7 +155,7 @@ export const LESSONS = [
         text: 'Do two neighbours match? Hold them at the back and the right. These moves swap the other two.',
         why: 'The last U is easy to forget. Without it the edges are right, but the top is still one turn off.' },
       { id: 'edges-opposite', title: 'Two across', show: TOP_EDGES, solver: ['edges-opposite', ['edges-swap']],
-        text: 'Do the two matching edges sit across from each other? Do the edge moves once. Now two neighbours will match.' },
+        text: 'Do the two matching edges sit across from each other? Do the edge moves once. Then turn the top until two neighbours match.' },
     ],
   },
   {

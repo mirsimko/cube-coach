@@ -35,10 +35,11 @@ function canvasTexture(size, draw) {
 
 export class CubeView {
   // onSwipe(move) returns true to keep the learner's turn, false to take it back.
+  // onLook(move) asks the same when looking around has brought another side to the front.
   // onSwiped(move) follows when a kept turn has finished.
-  constructor(canvas, { onSwipe, onSwiped, onWholeTurn }) {
+  constructor(canvas, { onSwipe, onLook, onSwiped }) {
     this.canvas = canvas;
-    this.handlers = { onSwipe, onSwiped, onWholeTurn };
+    this.handlers = { onSwipe, onLook, onSwiped };
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -50,7 +51,6 @@ export class CubeView {
     this.marks = { show: null, focus: null };
     this.tween = null;
     this.drag = null;
-    this.freeOrbit = false;
 
     const sun = new THREE.DirectionalLight(0xffffff, 1.9);
     sun.position.set(2.5, 5, 4);
@@ -353,7 +353,7 @@ export class CubeView {
   }
 
   celebrate() {
-    if (this.calm) return;
+    if (this.calm || this.party) return;
     const count = 90;
     const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), count);
     const colours = Object.values(PAINT);
@@ -448,9 +448,8 @@ export class CubeView {
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     if (!d.hit) {
-      const reach = this.freeOrbit ? 2.4 : 1.9;
       this.aim = {
-        yaw: d.look.yaw - clamp(dx / 130, -reach, reach),
+        yaw: d.look.yaw - clamp(dx / 130, -2.3, 2.3),
         pitch: clamp(d.look.pitch + dy / 130, -1.25, 1.25),
       };
       this.look = { ...this.aim };
@@ -500,21 +499,21 @@ export class CubeView {
     }
   }
 
-  // After looking around: go back, or in free play take over the new front side.
+  // After looking around: go back, or keep the new front side.
   settle(cancelled) {
     const rest = this.resting ?? HOME;
-    if (this.freeOrbit && !cancelled) {
-      const n = Math.round((this.look.yaw - rest.yaw) / QUARTER);
-      if (n) {
+    const n = cancelled ? 0 : Math.round((this.look.yaw - rest.yaw) / QUARTER);
+    if (n) {
+      const move = moveFor(1, null, -n);
+      if (this.handlers.onLook(move)) {
         // Turning the cube and the camera together looks like nothing happened.
-        const move = moveFor(1, null, -n);
         this.look.yaw -= n * QUARTER;
         this.state = applyMove(this.state, move);
         this.paint();
-        this.handlers.onWholeTurn(move);
+        this.handlers.onSwiped(move);
       }
     }
-    this.aim = { ...rest };
+    this.aim = { ...(this.resting ?? HOME) };
     this.refresh();
   }
 }

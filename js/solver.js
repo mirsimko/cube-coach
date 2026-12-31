@@ -177,7 +177,7 @@ export function solve(start) {
       const stuck = BOTTOM_CORNERS.find((c) => !isPlaced(s, c));
       const focus = pieceStickers(coloursIn(s, stuck));
       face(SIDES[(BOTTOM_CORNERS.indexOf(stuck)) % 4], focus);
-      step('corner-stuck', 'This white corner is stuck in the wrong place. Do the corner moves once to pop it out.', ALG.corner, focus, { group: 4 });
+      step('corner-stuck', 'This white corner is in the wrong place or turned the wrong way. Do the corner moves once to pop it out.', ALG.corner, focus, { group: 4 });
       continue;
     }
     const colours = coloursIn(s, corner);
@@ -213,7 +213,7 @@ export function solve(start) {
       const stuck = MIDDLE_EDGES.find((e) => !isPlaced(s, e));
       const focus = pieceStickers(coloursIn(s, stuck));
       face(SIDES[MIDDLE_EDGES.indexOf(stuck)], focus);
-      step('middle-stuck', 'This edge is in the wrong place. Do the "go right" moves once to pop it out.', ALG.edgeRight, focus);
+      step('middle-stuck', 'This edge is in the wrong place or turned the wrong way. Do the "go right" moves once to pop it out.', ALG.edgeRight, focus);
       continue;
     }
     const side = colourAt(s, edge, edge[1]);
