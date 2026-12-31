@@ -39,6 +39,7 @@ header {
 }
 h1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.05; letter-spacing: -.01em; }
 nav { display: flex; gap: 4px; }
+nav button { white-space: nowrap; }
 
 button {
   min-height: 48px;
@@ -143,9 +144,37 @@ summary::-webkit-details-marker { display: none; }
 .crumb { flex: none; min-height: 44px; padding: 6px 0; background: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .onward { margin-top: 16px; }
 
+/* Little ones: big targets, few of them, and nothing else on the screen to tap. */
+.games { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.games .tile { font-size: 20px; font-weight: 700; padding: 12px 6px; }
+.games .mini { width: 92px; height: 98px; }
+.stars { display: block; font-size: 22px; line-height: 1.2; white-space: nowrap; }
+.stars i { font-style: normal; opacity: .22; }
+.stars .won { opacity: 1; }
+[data-mode=game] nav, [data-mode=game] .looks { visibility: hidden; }
+[data-mode=game] .stars { font-size: 30px; }
+[data-mode=game] .say { font-size: 26px; font-weight: 500; line-height: 1.3; margin: 6px 0 0; }
+[data-mode=game] #controls button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 72px; font-size: 22px; font-weight: 700; }
+[data-mode=game] #controls svg { width: 32px; height: 32px; fill: currentColor; flex: none; }
+.beats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; max-width: 420px; }
+.beats span { padding: 6px 0; border-radius: 12px; background: var(--key); font-size: 34px; font-weight: 900; line-height: 1.2; text-align: center; }
+.beats .now { background: var(--go); color: #fff; }
+@media (orientation: portrait) { [data-mode=game] main { grid-template-rows: minmax(0, 1fr) auto; } }
+@media (max-width: 699px) and (orientation: portrait) {
+  nav { gap: 0; }
+  nav button { flex: none; padding-inline: 8px; font-size: 16px; }
+  [data-mode=little] main { grid-template-rows: minmax(0, 1fr) minmax(0, 2fr); }
+  .games .mini { width: 64px; height: 68px; }
+  .games .tile { font-size: 18px; padding: 6px 4px; gap: 2px; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .games .mini { width: 48px; height: 50px; }
+  .games .tile { font-size: 16px; padding: 6px 4px; gap: 2px; }
+}
+
 /* Lessons need more words than the other screens. */
 @media (max-width: 699px) and (orientation: portrait) {
-  main[data-mode=page] { grid-template-rows: minmax(0, 1fr) minmax(0, 1.6fr); }
+  [data-mode=page] main { grid-template-rows: minmax(0, 1fr) minmax(0, 1.6fr); }
   .hint { display: none; }
   .strip .tile { flex-basis: 92px; font-size: 14px; padding: 6px 4px; }
   .strip .mini { width: 46px; height: 48px; }

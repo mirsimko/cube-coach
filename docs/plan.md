@@ -27,8 +27,19 @@ Yellow stays on top from start to finish, so left and right never swap in the mi
 - **Swipes and buttons both work.** Small fingers can use either.
 - **Plain modules, no build step.** The files that are edited are the files that are published.
 
+## Little ones (about age four)
+
+Most four-year-olds can’t memorise the whole method, so this part doesn’t try. It teaches what a child can do with eyes, colours and a steady arrow.
+
+- **Every round starts almost finished** and gets one turn or one petal longer. A child always ends with something whole.
+- **One turn at a time, only on top, right and front.** The app turns the whole cube itself.
+- **No letters.** The voice says each step, and the text is there for the grown-up.
+- **The arrow goes away** in a few rounds, and comes back after a wrong turn. That only happens where a single turn or the dance is the one right answer.
+- **A hand resting on the screen** doesn’t cancel a turn in the games.
+- “Flower” and “Plant it” are the first two stages. “Dance” is the four corner moves of the third.
+
 ## Left out for now
 
 - Typing in the colours of a real scrambled cube
 - Working offline, which needs hosting that allows a service worker
-- Reading the steps aloud
+- Reading the lessons for older children aloud, and other languages than English

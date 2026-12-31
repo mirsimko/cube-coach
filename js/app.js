@@ -6,6 +6,8 @@ import { LESSONS, openPage } from './lessons.js';
 import { Player, moveWords } from './player.js';
 import { picture } from './picture.js';
 import { CubeView } from './view.js';
+import { GAMES } from './little.js';
+import { hush, speak } from './voice.js';
 
 const $ = (id) => document.getElementById(id);
 const SPEEDS = {
@@ -25,24 +27,29 @@ const saved = (() => {
     if (!real) delete data.cube;
     if (!Array.isArray(data.done)) delete data.done;
     if (!Array.isArray(data.mix) || !data.mix.every((m) => MOVES[m])) delete data.mix;
+    if (!Array.isArray(data.stars) || !data.stars.every((n) => Number.isInteger(n) && n >= 0)) delete data.stars;
     return data;
   } catch { return {}; }
 })();
 const mine = { cube: saved.cube ?? solved(), history: [], mix: saved.mix ?? null };
 const done = new Set(saved.done ?? []);
+let stars = GAMES.map((g, i) => Math.min(saved.stars?.[i] ?? 0, g.levels.length)); // rounds won in each game
 let letters = saved.letters === true;
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ cube: mine.cube, mix: mine.mix, done: [...done], letters })); } catch { /* private browsing */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ cube: mine.cube, mix: mine.mix, done: [...done], letters, stars })); } catch { /* private browsing */ }
 }
 
 // ---- what is going on right now ----
 
-let mode = 'play'; // play | guide | list | page | practice
+let mode = 'play'; // play | guide | list | page | practice | little | game
 let player = null;
 let playing = false;
 let speed = 'Medium';
 let lesson = 0;
 let page = 0;
+let game = 0;
+let helped = false; // a game shows its arrow after a wrong turn
+let cue = ''; // the last moment that was read aloud
 let run = 0; // goes up when the screen changes and running animations should give up
 let tour = 0; // goes up when automatic playing starts or stops
 let mixing = false;
@@ -57,6 +64,8 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5v14L6 12z"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  hand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4a1.7 1.7 0 0 1 3.4 0v5.5l5.2 1.1A3 3 0 0 1 20 13.7l-.7 4.6A4.3 4.3 0 0 1 15 22h-2.6a4.5 4.5 0 0 1-3.5-1.7L4.5 15a1.6 1.6 0 0 1 2.4-2.1z"/></svg>',
+  sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l10-7z"/></svg>',
 };
 
@@ -65,6 +74,7 @@ function halt() {
   tour++;
   playing = false;
   mixing = false;
+  hush();
   view.stop();
 }
 
@@ -258,6 +268,7 @@ function pause() {
 // The player has moved on by one turn, or back.
 function moved() {
   nudge('');
+  if (mode === 'game') { gameMoved(); return; }
   if (mode === 'guide') { mine.cube = player.state; mine.history = []; save(); }
   if (player.atEnd && mode === 'practice') { done.add(lesson); save(); }
   if (player.atEnd && mode !== 'page') { playing = false; if (mode === 'guide') view.celebrate(); render(); } else renderSteps();
@@ -274,6 +285,7 @@ function guideHtml() {
 // What to do in this step, in words.
 function sayHtml() {
   if (!player) return '';
+  if (mode === 'game') return gameSay();
   if (player.atEnd && mode === 'guide') {
     return `<p class="say">The cube is solved! It took ${player.moves.filter((m) => !'xyz'.includes(m.move[0])).length} turns.</p>`;
   }
@@ -300,6 +312,7 @@ function turnsHtml() {
 
 function controlsHtml() {
   if (!player) return '';
+  if (mode === 'game') return gameControls();
   if (player.atEnd && mode === 'guide') {
     return '<div class="row"><button type="button" class="main" data-act="scramble">Scramble again</button><button type="button" data-act="stop">Back to free play</button></div>';
   }
@@ -340,10 +353,12 @@ function renderSteps() {
     });
   }
   const p = mode === 'page' ? LESSONS[lesson].pages[page] : null;
-  const live = player && !player.atEnd;
-  view.setMarks({ show: p?.show, focus: live ? player.step.focus : null });
+  const live = player && !player.atEnd && !mixing;
+  const show = mode === 'game' ? GAMES[game].show : p?.show;
+  view.setMarks({ show, focus: live ? player.step.focus : null });
   look();
-  view.point(live && !(playing && speed === 'Fast') ? player.expected : null);
+  const hidden = mode === 'game' ? player.step.auto || !(player.arrow || helped) : playing && speed === 'Fast';
+  view.point(live && !hidden ? player.expected : null);
 }
 
 // Left-hand steps are easier to see from the left.
@@ -389,10 +404,104 @@ function pageHtml() {
     </div>`;
 }
 
+// ---- games for little ones ----
+
+const starsHtml = (i) => `<span class="stars" role="img" aria-label="${stars[i]} of ${GAMES[i].levels.length} stars">${GAMES[i].levels.map((_, n) => `<i class="${n < stars[i] ? 'won' : ''}">★</i>`).join('')}</span>`;
+
+function littleHtml() {
+  return `<h2>Little ones</h2>
+    <p>Pick a picture and listen.</p>
+    <div class="games">${GAMES.map((g, i) => tile(`data-game="${i}"`, picture(g.tile, g.show, g.below), g.title + starsHtml(i))).join('')}</div>
+    <details><summary>For grown-ups</summary>
+      <p>These games are for about age four, with you sitting next to them. Turn the sound on. A wrong turn goes back by itself, and “Show me” does a turn for them.</p>
+      <p>“Flower” and “Plant it” are the first two steps of really solving a cube. “Dance” is the four turns that solve the next step. A whole cube is a lot for most four-year-olds, so let them make the flower on a real cube, and finish the rest together with “Teach me”.</p>
+      <p>Stop while it is still fun. When all four games are easy, carry on with “White corners” in Learn.</p>
+      <button type="button" data-act="no-stars" ${stars.some(Boolean) ? '' : 'disabled'}>Start the stars again</button></details>`;
+}
+
+function showLittle() {
+  halt();
+  mode = 'little';
+  player = null;
+  below = false;
+  view.setState(solved());
+  render();
+}
+
+async function startGame(index) {
+  halt();
+  const my = run;
+  mode = 'game';
+  game = index;
+  speed = 'Slow';
+  below = false;
+  helped = false;
+  const { round, levels } = GAMES[game];
+  const { arrow, size } = levels[Math.min(stars[game], levels.length - 1)];
+  const { setup, steps, intro } = round(size, Math.random);
+  player = new Player(setup, steps);
+  player.arrow = arrow;
+  mixing = Boolean(intro);
+  view.setState(intro ? intro.from : setup);
+  render();
+  if (!intro) return;
+  await wait(900);
+  for (const m of intro.moves) if (my !== run || !(await view.turn(m, intro.moves.length > 3 ? 220 : 600))) return;
+  if (my !== run) return;
+  mixing = false;
+  renderSteps();
+}
+
+// What the voice says now.
+function gameLine() {
+  if (mixing) return 'Watch!';
+  if (player.atEnd) return GAMES[game].won;
+  if (player.half) return 'And one more time!';
+  return (!player.arrow && !helped && player.step.alone) || player.step.say;
+}
+const aloud = (text) => text.replace(/\{(\w)\}/g, (_, c) => COLOUR_NAME[c]);
+
+function gameHtml() {
+  return `<div class="title">${starsHtml(game)}<button type="button" class="crumb" data-act="little">All games</button></div><div id="steps"></div>`;
+}
+
+function gameSay() {
+  const now = [run, player.position, player.half, mixing].join();
+  if (now !== cue) { cue = now; speak(aloud(gameLine())); }
+  const { beat } = player.step;
+  const beats = beat === undefined ? '' : `<div class="beats" aria-hidden="true">${['↑', '←', '↓', '→'].map((a, i) => `<span class="${!mixing && !player.atEnd && i === beat ? 'now' : ''}">${a}</span>`).join('')}</div>`;
+  return `<p class="say">${rich(gameLine())}</p>${beats}`;
+}
+
+function gameControls() {
+  if (player.atEnd) return `<div class="row"><button type="button" class="main" data-act="again">${ICON.play}Again!</button></div>`;
+  return `<div class="row"><button type="button" data-act="say">${ICON.sound}Say it</button>
+    <button type="button" data-act="next" ${mixing || player.step.auto ? 'disabled' : ''}>${ICON.hand}Show me</button></div>`;
+}
+
+async function gameMoved() {
+  const my = run;
+  helped = false;
+  if (player.atEnd) {
+    const { levels } = GAMES[game];
+    stars[game] = Math.min(stars[game] + 1, levels.length);
+    save();
+    view.celebrate();
+    render();
+    return;
+  }
+  renderSteps();
+  if (!player.step.auto) return;
+  await wait(700);
+  if (my !== run || !(await view.turn(player.expected, 700)) || my !== run) return;
+  player.advance();
+  gameMoved();
+}
+
 // ---- drawing the panel ----
 
 function render() {
-  const html = { play: playHtml, guide: guideHtml, practice: guideHtml, list: listHtml, page: pageHtml }[mode]();
+  const html = { play: playHtml, guide: guideHtml, practice: guideHtml, list: listHtml, page: pageHtml, little: littleHtml, game: gameHtml }[mode]();
   const content = $('content');
   const screen = `${mode}${lesson}${page}`;
   const strip = content.querySelector('.strip')?.scrollLeft ?? 0;
@@ -410,9 +519,13 @@ function render() {
     const chosen = row.children[page];
     if (chosen.offsetLeft < row.scrollLeft || chosen.offsetLeft + chosen.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = chosen.offsetLeft - 16;
   }
-  document.querySelector('main').dataset.mode = mode;
+  document.body.dataset.mode = mode;
+  view.steady = mode === 'game';
+  view.setLetters(letters && mode !== 'game');
   const learning = ['list', 'page', 'practice'].includes(mode);
-  $('tab-play').setAttribute('aria-pressed', String(!learning));
+  const little = ['little', 'game'].includes(mode);
+  $('tab-play').setAttribute('aria-pressed', String(!learning && !little));
+  $('tab-little').setAttribute('aria-pressed', String(little));
   $('tab-learn').setAttribute('aria-pressed', String(learning));
   renderSteps();
 }
@@ -440,14 +553,19 @@ const ACTIONS = {
   },
   'next-page': () => showPage(page + 1),
   'next-lesson': () => { lesson++; showPage(0); },
+  little: showLittle,
+  again: () => startGame(game),
+  say: () => speak(aloud(gameLine())),
+  'no-stars': () => { stars = stars.map(() => 0); save(); render(); },
 };
 
 document.querySelector('.panel').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  const { act, turn, stage, lesson: l, page: p } = b.dataset;
+  const { act, turn, stage, lesson: l, page: p, game: g } = b.dataset;
   if (act) ACTIONS[act]();
   else if (turn) freeTurn(turn);
+  else if (g) startGame(Number(g));
   else if (l) { lesson = Number(l); showPage(0); } else if (p) showPage(Number(p));
   else if (stage) {
     halt();
@@ -460,19 +578,26 @@ document.querySelector('.panel').addEventListener('click', (e) => {
 function onSwipe(move) {
   if (mixing) return false;
   if (mode === 'play') return true;
-  if (!player) return mode === 'list' || Boolean(LESSONS[lesson].pages[page].pad);
+  if (!player) return mode === 'list' || mode === 'little' || Boolean(LESSONS[lesson].pages[page].pad);
   pause();
   if (player.atEnd) return false;
+  if (mode === 'game' && player.step.auto) return false;
   if (player.judge(move) !== 'wrong') return true;
+  if (mode === 'game') {
+    helped = true;
+    renderSteps();
+    speak('Almost! Follow the pink arrow.');
+    return false;
+  }
   nudge(`Not that one. Try ${pretty(player.expected)}: ${moveWords(player.expected).toLowerCase()}.`);
   return false;
 }
 // Dragging beside the cube far enough can turn the whole cube. In a guided step
 // that only counts when it is the next turn. Otherwise it is just a look around.
 function onLook(move) {
-  if (mixing || playing) return false;
+  if (mixing || playing || mode === 'game') return false;
   if (player) return player.judge(move) !== 'wrong';
-  return mode === 'play' || mode === 'list';
+  return mode === 'play' || mode === 'list' || mode === 'little';
 }
 function onSwiped(move) {
   if (!player) { turned(move); return; }
@@ -492,6 +617,8 @@ function start() {
   window.cubeReady = true;
   $('tab-play').addEventListener('click', showPlay);
   $('tab-learn').addEventListener('click', showList);
+  $('tab-little').addEventListener('click', showLittle);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
   $('below').addEventListener('click', () => { below = !below; look(); });
   $('letters').addEventListener('click', () => {
     letters = !letters;
