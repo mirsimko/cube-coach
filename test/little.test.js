@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { apply, applyMove, centre, colourAt, isPlaced, isSolved, MOVES } from '../js/cube.js';
 import { GAMES } from '../js/little.js';
 import { STAGES } from '../js/solver.js';
+import { lines } from '../tools/lines.mjs';
 import { seeded } from './random.js';
 
 const EASY = ['U', "U'", 'U2', 'R', "R'", 'F', "F'", 'F2'];
@@ -51,4 +53,9 @@ test('without an arrow, only one single turn finishes a one-turn round', () => {
       assert.deepEqual(single.filter((m) => GOAL[id](applyMove(setup, m))), steps[0].moves, `${id} ${seed}`);
     }
   }
+});
+
+test('every spoken line has a recording, and no recording is left over', () => {
+  const files = readdirSync(new URL('../audio/', import.meta.url)).sort();
+  assert.deepEqual(files, lines().map((l) => l.file).sort());
 });

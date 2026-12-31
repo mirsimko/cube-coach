@@ -34,6 +34,7 @@ Most four-year-olds can’t memorise the whole method, so this part doesn’t tr
 - **Every round starts almost finished** and gets one turn or one petal longer. A child always ends with something whole.
 - **One turn at a time, only on top, right and front.** The app turns the whole cube itself.
 - **No letters.** The voice says each step, and the text is there for the grown-up.
+- **The voice is recorded,** so it sounds the same on every device. There are only 24 lines, about half a megabyte.
 - **The arrow goes away** in a few rounds, and comes back after a wrong turn. That only happens where a single turn or the dance is the one right answer.
 - **A hand resting on the screen** doesn’t cancel a turn in the games.
 - “Flower” and “Plant it” are the first two stages. “Dance” is the four corner moves of the third.
