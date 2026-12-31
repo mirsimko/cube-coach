@@ -51,6 +51,7 @@ export class CubeView {
     this.marks = { show: null, focus: null };
     this.tween = null;
     this.drag = null;
+    this.resters = new Map(); // other fingers and palms on the screen, in the games
 
     const sun = new THREE.DirectionalLight(0xffffff, 1.9);
     sun.position.set(2.5, 5, 4);
@@ -436,13 +437,30 @@ export class CubeView {
   }
 
   down(e) {
-    if (this.drag) { this.up(e, true, true); return; } // a second finger calls the turn off
+    const hit = this.hit(e.clientX, e.clientY);
+    const drag = { id: e.pointerId, x: e.clientX, y: e.clientY, hit, look: { ...this.look }, trail: [] };
+    if (this.drag) {
+      if (this.steady) this.resters.set(drag.id, drag);
+      else this.up(e, true, true); // a second finger calls the turn off
+      return;
+    }
     if (this.tween) return;
     this.canvas.setPointerCapture?.(e.pointerId);
-    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, hit: this.hit(e.clientX, e.clientY), look: { ...this.look }, trail: [] };
+    this.drag = drag;
+  }
+
+  // Little hands rest on the screen, so the first finger to swipe the cube makes the turn.
+  takeOver(e) {
+    const next = this.resters.get(e.pointerId);
+    if (!next?.hit || !this.drag || this.drag.axis !== undefined || Math.hypot(e.clientX - next.x, e.clientY - next.y) < 10) return;
+    this.resters.delete(next.id);
+    this.resters.set(this.drag.id, this.drag);
+    this.drag = next;
+    this.aim = { ...(this.resting ?? HOME) };
   }
 
   move(e) {
+    this.takeOver(e);
     const d = this.drag;
     if (!d || d.id !== e.pointerId || d.finishing) return;
     const dx = e.clientX - d.x;
@@ -475,11 +493,15 @@ export class CubeView {
   }
 
   async up(e, cancelled, anyPointer = false) {
+    this.resters.delete(e.pointerId);
     const d = this.drag;
     if (!d || d.finishing || (!anyPointer && d.id !== e.pointerId)) return;
     if (d.axis === undefined) {
       this.drag = null;
       if (!d.hit) this.settle(cancelled);
+      // A finger that is still on the cube can go on to make the turn.
+      const next = [...this.resters.values()].find((r) => r.hit);
+      if (next) { this.resters.delete(next.id); this.drag = next; }
       return;
     }
     const [t0, a0] = d.trail[0];
