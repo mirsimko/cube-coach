@@ -5,8 +5,12 @@
 //   steps  as in the lessons, plus `auto` (the app turns the whole cube) and `beat` (dance)
 //   intro  { from, moves }: turns to show before the child begins
 
-import { EDGES, FACES, apply, applyMove, centre, colourAt, invert, isPlaced, parse, pieceStickers, slot, solved } from './cube.js';
+import { COLOUR_NAME, EDGES, FACES, apply, applyMove, centre, colourAt, invert, isPlaced, parse, pieceStickers, slot, solved } from './cube.js';
 import { ALG } from './solver.js';
+
+// Said in every game. All spoken text is recorded: after changing any, see "The voice" in the README.
+export const CUES = { watch: 'Watch!', more: 'And one more time!', wrong: 'Almost! Follow the pink arrow.' };
+export const aloud = (text) => text.replace(/\{(\w)\}/g, (_, c) => COLOUR_NAME[c]);
 
 const cube = solved();
 const TOP = ['UF', 'UR', 'UB', 'UL'];

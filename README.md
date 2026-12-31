@@ -26,10 +26,20 @@ There is no build step and nothing to install. three.js r187 is included in `ven
 | `js/solver.js` | Solves in eight stages and explains each step |
 | `js/lessons.js` | Lesson text, cases and starting cubes |
 | `js/little.js` | The games for little ones: rounds, levels and what the voice says |
-| `js/voice.js` | Reads instructions aloud |
+| `js/voice.js` | Plays the recorded lines in `audio/` |
 | `js/player.js` | Steps forward and back, checks the learner's turns |
 | `js/view.js` | 3D drawing, arrows and touch |
 | `js/picture.js` | Small cube pictures for the lesson tiles |
 | `js/app.js` | Screens and buttons |
+
+## The voice
+
+The games speak with recordings of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), voice `af_heart`. After changing a spoken line, record again and delete the clips that `npm test` calls left over:
+
+```bash
+uv run tools/record.py MODELS    # the folder with kokoro-v1.0.onnx and voices-v1.0.bin
+```
+
+The script runs on your own computer and checks each clip with speech recognition. `--voice` picks another voice.
 
 [docs/plan.md](docs/plan.md) explains why it works this way.

@@ -6,8 +6,8 @@ import { LESSONS, openPage } from './lessons.js';
 import { Player, moveWords } from './player.js';
 import { picture } from './picture.js';
 import { CubeView } from './view.js';
-import { GAMES } from './little.js';
-import { hush, speak } from './voice.js';
+import { CUES, GAMES, aloud } from './little.js';
+import { hush, prepare, speak } from './voice.js';
 
 const $ = (id) => document.getElementById(id);
 const SPEEDS = {
@@ -444,6 +444,7 @@ async function startGame(index) {
   mixing = Boolean(intro);
   view.setState(intro ? intro.from : setup);
   render();
+  prepare([...steps.flatMap((s) => [s.say, s.alone ?? s.say]), GAMES[game].won, ...Object.values(CUES)].map(aloud));
   if (!intro) return;
   await wait(900);
   for (const m of intro.moves) if (my !== run || !(await view.turn(m, intro.moves.length > 3 ? 220 : 600))) return;
@@ -454,12 +455,11 @@ async function startGame(index) {
 
 // What the voice says now.
 function gameLine() {
-  if (mixing) return 'Watch!';
+  if (mixing) return CUES.watch;
   if (player.atEnd) return GAMES[game].won;
-  if (player.half) return 'And one more time!';
+  if (player.half) return CUES.more;
   return (!player.arrow && !helped && player.step.alone) || player.step.say;
 }
-const aloud = (text) => text.replace(/\{(\w)\}/g, (_, c) => COLOUR_NAME[c]);
 
 function gameHtml() {
   return `<div class="title">${starsHtml(game)}<button type="button" class="crumb" data-act="little">All games</button></div><div id="steps"></div>`;
@@ -586,7 +586,7 @@ function onSwipe(move) {
   if (mode === 'game') {
     helped = true;
     renderSteps();
-    speak('Almost! Follow the pink arrow.');
+    speak(CUES.wrong);
     return false;
   }
   nudge(`Not that one. Try ${pretty(player.expected)}: ${moveWords(player.expected).toLowerCase()}.`);
