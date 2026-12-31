@@ -295,7 +295,7 @@ function turnsHtml() {
   }).join('');
   const next = player.expected;
   return `<div class="tokens">${tokens}${rounds > 1 ? `<span class="round">Round ${round + 1} of ${rounds}</span>` : ''}</div>
-    <p class="next">${atEnd ? 'Done! Press play to see it again.' : `<b>${pretty(next)}</b> ${moveWords(next)}${next[0] === 'y' ? '. Drag beside the cube.' : ''}`}</p>`;
+    <p class="next">${atEnd ? 'Done! Press play to see it again.' : `<b>${pretty(next)}</b> ${moveWords(next)}${{ y: '. Drag beside the cube.', x: '. Press Next.', z: '. Press Next.' }[next[0]] ?? ''}`}</p>`;
 }
 
 function controlsHtml() {
